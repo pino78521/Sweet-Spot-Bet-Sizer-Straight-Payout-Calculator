@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bet Tools: Sweet Spot Sizer & Straight Payout</title>
+  <style>
+    :root{
+      --bg:#0b0c10;
+      --panel:#141821;
+      --muted:#a0a4ae;
+      --text:#e6ebf2;
+      --accent:#64d2ff;
+      --accent-2:#8aff80;
+      --warn:#ffb454;
+      --danger:#ff6b6b;
+      --ok:#3ddc97;
+      --card:#11151c;
+      --line:#2a2f3a;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#0b0c10,#0f1117 20%,#0b0c10 100%);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+    header{padding:20px 16px;border-bottom:1px solid var(--line);background:rgba(20,24,33,.7);backdrop-filter:blur(8px);position:sticky;top:0;z-index:10}
+    .title{font-weight:800;font-size:22px;letter-spacing:.3px}
+    .sub{color:var(--muted);font-size:13px}
+    .container{max-width:1100px;margin:20px auto;padding:0 16px}
+    .tabs{display:flex;gap:10px;margin:10px 0 16px}
+    .tab{appearance:none;border:1px solid var(--line);background:#0f131a;color:var(--text);padding:10px 14px;border-radius:12px;cursor:pointer;font-weight:700}
+    .tab.active{border-color:var(--accent);box-shadow:0 0 0 3px rgba(100,210,255,.18)}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+    .btn{appearance:none;border:none;cursor:pointer;padding:10px 14px;border-radius:12px;font-weight:600;letter-spacing:.2px;color:#081017;background:linear-gradient(180deg,var(--accent),#5ec7ef);box-shadow:0 6px 14px rgba(100,210,255,.25)}
+    .btn.alt{background:linear-gradient(180deg,#a8b2c1,#94a2b8);color:#0b0c10}
+    .btn.ghost{background:transparent;color:var(--text);border:1px dashed var(--line);box-shadow:none}
+    .card{background:linear-gradient(180deg,#11151c,#10131a);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 6px 20px rgba(0,0,0,.25);margin-bottom:16px}
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+    .field{display:flex;flex-direction:column;gap:6px;min-width:200px}
+    label{font-size:13px;color:var(--muted)}
+    input[type=number],input[type=text]{background:#0e1218;border:1px solid #222836;color:var(--text);border-radius:10px;padding:10px 12px;outline:0}
+    input[type=number]:focus,input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(100,210,255,.18)}
+    .grid{overflow:auto;border-radius:12px;border:1px solid var(--line)}
+    table{width:100%;border-collapse:collapse}
+    thead th{position:sticky;top:0;background:#0f131a;color:#cdd4df;font-size:12px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--line);padding:10px 8px;text-align:left}
+    tbody td{border-bottom:1px solid #171c26;padding:8px}
+    tbody tr:hover{background:#0e1218}
+    .num{text-align:right;font-variant-numeric:tabular-nums}
+    .muted{color:var(--muted)}
+    .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+    .pill{background:#0f131a;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+    .tiny{font-size:12px;color:var(--muted)}
+    .badge{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:#0f131a;color:#cbd3e0;font-size:12px}
+    .hide{display:none}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container" style="display:flex;align-items:center;gap:12px">
+      <div>
+        <div class="title">Bet Tools</div>
+        <div class="sub">Pick a tool below: <span class="badge">Sweet Spot Bet Sizer</span> or <span class="badge">Straight Payouts</span></div>
+      </div>
+      <div class="toolbar">
+        <a href="https://github.com/" target="_blank" class="btn alt" title="Open GitHub (for publishing)">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab active" data-tab="sizer">Sweet Spot Bet Sizer</button>
+      <button class="tab" data-tab="payout">Straight Payout Calculator</button>
+    </div>
+
+    <!-- SIZER CALCULATOR -->
+    <section id="sizer" class="tool card">
+      <div class="row">
+        <div class="field" style="min-width:240px">
+          <label>Mode</label>
+          <label><input type="radio" name="s-mode" value="budget" checked> Budget Mode</label>
+          <label><input type="radio" name="s-mode" value="towin"> To‑Win Mode</label>
+        </div>
+        <div class="field" id="s-budgetField">
+          <label for="s-budget">Weekly Budget (B)</label>
+          <input type="number" id="s-budget" min="0" step="0.01" value="1000">
+        </div>
+        <div class="field hide" id="s-toWinField">
+          <label for="s-toWinInput">To‑Win Target Per Bet</label>
+          <input type="number" id="s-toWinInput" min="0" step="1" value="70">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+            <span class="badge s-chip" data-towin="50" style="cursor:pointer">+$50</span>
+            <span class="badge s-chip" data-towin="70" style="cursor:pointer">+$70</span>
+            <span class="badge s-chip" data-towin="100" style="cursor:pointer">+$100</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button id="s-calc" class="btn">Calculate</button>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button id="s-clear" class="btn ghost">Clear Rows</button>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button id="s-addRows" class="btn ghost">Add 20 Rows</button>
+        </div>
+        <div class="field" style="margin-left:auto">
+          <label>&nbsp;</label>
+          <button id="s-save" class="btn alt">Save</button>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button id="s-load" class="btn alt">Load</button>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button id="s-export" class="btn alt">Export CSV</button>
+        </div>
+      </div>
+      <p class="tiny">Enter up to 20 bets. Moneyline: negative = favorites (e.g., −150), positive = underdogs (e.g., +120). We compute equal <b>to‑win</b> per bet.</p>
+
+      <div class="grid" style="margin-top:10px">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Team / Game</th>
+              <th>Moneyline</th>
+              <th>Include</th>
+              <th>Factor</th>
+              <th>Stake ($)</th>
+              <th>Win Profit ($)</th>
+            </tr>
+          </thead>
+          <tbody id="s-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="summary">
+        <div class="pill">Active bets: <b id="s-active">0</b></div>
+        <div class="pill">Sum of factors (R): <b id="s-sumR">0.000</b></div>
+        <div class="pill">Equal to‑win: <b id="s-toWin">$0.00</b></div>
+        <div class="pill">Total stake: <b id="s-totalStake">$0.00</b></div>
+        <div class="pill">If all win → total profit: <b id="s-profitAll">$0.00</b></div>
+      </div>
+      <p class="tiny">Budget Mode: to‑win = B / R. To‑Win Mode: total stake = to‑win × R. We nudge the last row by a few cents to fit the budget exactly.</p>
+    </section>
+
+    <!-- PAYOUT CALCULATOR -->
+    <section id="payout" class="tool card hide">
+      <div class="row">
+        <div class="field">
+          <label>&nbsp;</label>
+          <button id="p-calc" class="btn">Calculate</button>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button id="p-clear" class="btn ghost">Clear Rows</button>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button id="p-addRows" class="btn ghost">Add 20 Rows</button>
+        </div>
+        <div class="field" style="margin-left:auto">
+          <label>&nbsp;</label>
+          <button id="p-save" class="btn alt">Save</button>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button id="p-load" class="btn alt">Load</button>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button id="p-export" class="btn alt">Export CSV</button>
+        </div>
+      </div>
+      <p class="tiny">Type your stakes directly. We show profit and total return per bet (no budget logic).</p>
+
+      <div class="grid" style="margin-top:10px">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Team / Game</th>
+              <th>Moneyline</th>
+              <th>Stake ($)</th>
+              <th>Include</th>
+              <th>Profit on Win ($)</th>
+              <th>Total Return ($)</th>
+            </tr>
+          </thead>
+          <tbody id="p-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="summary">
+        <div class="pill">Active bets: <b id="p-active">0</b></div>
+        <div class="pill">Total Stake: <b id="p-totalStake">$0.00</b></div>
+        <div class="pill">Total Profit if ALL win: <b id="p-profitAll">$0.00</b></div>
+        <div class="pill">Total Return if ALL win: <b id="p-returnAll">$0.00</b></div>
+      </div>
+      <p class="tiny">Math: Favorite −x ⇒ profit = stake × (100/x). Underdog +y ⇒ profit = stake × (y/100). Return = stake + profit.</p>
+    </section>
+  </div>
+
+  <script>
+    // Simple tab switcher
+    document.addEventListener('click', (e)=>{
+      const t = e.target.closest('.tab');
+      if(!t) return;
+      document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+      t.classList.add('active');
+      const which = t.getAttribute('data-tab');
+      document.querySelectorAll('.tool').forEach(sec=>sec.classList.add('hide'));
+      document.getElementById(which).classList.remove('hide');
+    });
+
+    // ---------- Calculator 1: Sweet Spot Bet Sizer (s-*) ----------
+    (function(){
+      let rows = [];
+      const tbody = document.getElementById('s-tbody');
+      const budgetEl = document.getElementById('s-budget');
+      const toWinInput = document.getElementById('s-toWinInput');
+      const sumREl = document.getElementById('s-sumR');
+      const toWinEl = document.getElementById('s-toWin');
+      const activeEl = document.getElementById('s-active');
+      const totalStakeEl = document.getElementById('s-totalStake');
+      const profitAllEl = document.getElementById('s-profitAll');
+
+      function currency(n){ return '$' + (Math.round(n*100)/100).toFixed(2); }
+      function parseML(v){
+        if(v===null||v===undefined) return null;
+        const s = String(v).trim();
+        if(!s || s==='+' || s==='-') return null;
+        const n = Number(s);
+        return Number.isFinite(n) && n!==0 ? n : null;
+      }
+      function factorFromML(ml){ return (ml>0) ? (100/ml) : (Math.abs(ml)/100); }
+
+      function addRow(i){
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="num">${i+1}</td>
+          <td><input type="text" placeholder="Team or game" /></td>
+          <td><input type="text" placeholder="+110 or -150" /></td>
+          <td><input type="checkbox" checked /></td>
+          <td class="num muted">—</td>
+          <td class="num">—</td>
+          <td class="num ok">—</td>
+        `;
+        tbody.appendChild(tr);
+        return tr;
+      }
+      function ensureRows(){ if(rows.length===0){ for(let i=0;i<20;i++){ rows.push(addRow(i)); } } }
+
+      function getMode(){
+        const r = document.querySelector('input[name="s-mode"]:checked');
+        return r ? r.value : 'budget';
+      }
+      function toggleMode(){
+        const mode = getMode();
+        document.getElementById('s-toWinField').classList.toggle('hide', mode!=='towin');
+        document.getElementById('s-budgetField').classList.toggle('hide', mode==='towin');
+      }
+
+      function calculate(){
+        const mode = getMode();
+        const B = Number(budgetEl.value)||0;
+        const targetToWin = Number(toWinInput.value)||0;
+        let factors=[]; let data=[];
+
+        rows.forEach(tr=>{
+          const name = tr.children[1].querySelector('input').value.trim();
+          const ml = parseML(tr.children[2].querySelector('input').value);
+          const inc = tr.children[3].querySelector('input').checked;
+          let factor=null;
+          if(inc && ml!==null){
+            factor = factorFromML(ml);
+            factors.push(factor);
+          }
+          data.push({tr,name,ml,inc,factor});
+        });
+
+        const R = factors.reduce((a,b)=>a+b,0);
+        const active = factors.length;
+        let toWin = 0;
+        if(mode==='budget'){ toWin = (active>0 && B>0) ? (B/R) : 0; }
+        else { toWin = (active>0 && targetToWin>0) ? targetToWin : 0; }
+
+        let totalStake=0;
+        data.forEach(row=>{
+          const fCell=row.tr.children[4], stakeCell=row.tr.children[5], winCell=row.tr.children[6];
+          if(row.inc && row.ml!==null){
+            fCell.textContent = row.factor.toFixed(3);
+            let stake = Math.round((toWin * row.factor)*100)/100;
+            totalStake += stake;
+            stakeCell.textContent = currency(stake);
+            winCell.textContent = currency(toWin);
+          }else{
+            fCell.textContent='—'; stakeCell.textContent='—'; winCell.textContent='—';
+          }
+        });
+
+        if(mode==='budget'){
+          const diff = Math.round(((Number(budgetEl.value)||0) - totalStake)*100)/100;
+          if(Math.abs(diff)>=0.01){
+            const lastIdx = data.map((r,i)=>({i,r})).filter(x=>x.r.inc && x.r.ml!==null).map(x=>x.i).pop();
+            if(lastIdx!==undefined){
+              const stakeCell = rows[lastIdx].children[5];
+              const current = Number(stakeCell.textContent.replace(/[^0-9.-]/g,''))||0;
+              const adjusted = Math.max(0, Math.round((current+diff)*100)/100);
+              stakeCell.textContent = currency(adjusted);
+              totalStake = Math.round((totalStake+diff)*100)/100;
+            }
+          }
+        }
+
+        activeEl.textContent = String(active);
+        sumREl.textContent = (R||0).toFixed(3);
+        toWinEl.textContent = currency(toWin);
+        totalStakeEl.textContent = currency(totalStake);
+        profitAllEl.textContent = currency(active * toWin);
+      }
+
+      function clearRows(){
+        rows.forEach(tr=>{
+          tr.children[1].querySelector('input').value='';
+          tr.children[2].querySelector('input').value='';
+          tr.children[3].querySelector('input').checked=true;
+          tr.children[4].textContent='—';
+          tr.children[5].textContent='—';
+          tr.children[6].textContent='—';
+        });
+        activeEl.textContent='0'; sumREl.textContent='0.000'; toWinEl.textContent='$0.00'; totalStakeEl.textContent='$0.00'; profitAllEl.textContent='$0.00';
+      }
+
+      function exportCSV(){
+        const lines=[];
+        lines.push(['#','Team/Game','Moneyline','Include','Factor','Stake ($)','Win Profit ($)'].join(','));
+        rows.forEach((tr,i)=>{
+          const name=tr.children[1].querySelector('input').value.trim();
+          const ml=tr.children[2].querySelector('input').value.trim();
+          const inc=tr.children[3].querySelector('input').checked?'Yes':'No';
+          const factor=tr.children[4].textContent;
+          const stake=tr.children[5].textContent;
+          const win=tr.children[6].textContent;
+          lines.push([i+1,name,ml,inc,factor,stake,win].join(','));
+        });
+        const blob=new Blob([lines.join('\\n')],{type:'text/csv'});
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement('a'); a.href=url; a.download='sweet_spot_bet_sizer.csv'; a.click(); URL.revokeObjectURL(url);
+      }
+
+      function saveState(){
+        const state={
+          mode: (document.querySelector('input[name="s-mode"]:checked')||{}).value || 'budget',
+          budget: Number(budgetEl.value)||0,
+          toWin: Number(toWinInput.value)||0,
+          rows: rows.map(tr=>({
+            name: tr.children[1].querySelector('input').value.trim(),
+            ml: tr.children[2].querySelector('input').value.trim(),
+            include: tr.children[3].querySelector('input').checked
+          }))
+        };
+        localStorage.setItem('sweetSpotBetSizer_COMBINED', JSON.stringify(state));
+        alert('Saved Sizer to this browser.');
+      }
+
+      function loadState(){
+        const raw = localStorage.getItem('sweetSpotBetSizer_COMBINED');
+        if(!raw){ alert('No saved Sizer data.'); return; }
+        const s = JSON.parse(raw);
+        document.querySelector(`input[name="s-mode"][value="${s.mode||'budget'}"]`).checked = true;
+        toggleMode();
+        budgetEl.value = s.budget || 0;
+        toWinInput.value = s.toWin || 0;
+        ensureRows();
+        rows.forEach((tr,i)=>{
+          const r=s.rows?.[i];
+          tr.children[1].querySelector('input').value=r?.name||'';
+          tr.children[2].querySelector('input').value=r?.ml||'';
+          tr.children[3].querySelector('input').checked=r?.include??true;
+          tr.children[4].textContent='—';
+          tr.children[5].textContent='—';
+          tr.children[6].textContent='—';
+        });
+        calculate();
+      }
+
+      document.getElementById('s-calc').addEventListener('click', calculate);
+      document.getElementById('s-clear').addEventListener('click', clearRows);
+      document.getElementById('s-export').addEventListener('click', exportCSV);
+      document.getElementById('s-save').addEventListener('click', saveState);
+      document.getElementById('s-load').addEventListener('click', loadState);
+      document.getElementById('s-addRows').addEventListener('click', ()=>ensureRows());
+      document.querySelectorAll('.s-chip').forEach(ch=>ch.addEventListener('click', ()=>{ toWinInput.value = Number(ch.getAttribute('data-towin'))||70; calculate(); }));
+      document.querySelectorAll('input[name="s-mode"]').forEach(r=>r.addEventListener('change', toggleMode));
+
+      // init
+      ensureRows(); toggleMode();
+    })();
+
+    // ---------- Calculator 2: Straight Payout (p-*) ----------
+    (function(){
+      let rows = [];
+      const tbody = document.getElementById('p-tbody');
+      const activeEl = document.getElementById('p-active');
+      const totalStakeEl = document.getElementById('p-totalStake');
+      const profitAllEl = document.getElementById('p-profitAll');
+      const returnAllEl = document.getElementById('p-returnAll');
+
+      function currency(n){ return '$' + (Math.round(n*100)/100).toFixed(2); }
+      function parseNum(v){
+        if(v===null||v===undefined) return null;
+        const s = String(v).trim(); if(!s) return null;
+        const n = Number(s); return Number.isFinite(n) ? n : null;
+      }
+      function parseML(v){
+        if(v===null||v===undefined) return null;
+        const s = String(v).trim(); if(!s || s==='+' || s==='-') return null;
+        const n = Number(s); return Number.isFinite(n) && n!==0 ? n : null;
+      }
+      function profitFrom(stake, ml){ return (ml>0) ? stake*(ml/100) : stake*(100/Math.abs(ml)); }
+
+      function addRow(i){
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="num">${i+1}</td>
+          <td><input type="text" placeholder="Team or game" /></td>
+          <td><input type="text" placeholder="+110 or -150" /></td>
+          <td><input type="number" min="0" step="0.01" placeholder="0.00" /></td>
+          <td><input type="checkbox" checked /></td>
+          <td class="num ok">—</td>
+          <td class="num">—</td>
+        `;
+        tbody.appendChild(tr);
+        return tr;
+      }
+      function ensureRows(){ if(rows.length===0){ for(let i=0;i<20;i++){ rows.push(addRow(i)); } } }
+
+      function calculate(){
+        let totalStake=0, totalProfit=0, active=0;
+        rows.forEach(tr=>{
+          const ml = parseML(tr.children[2].querySelector('input').value);
+          const stake = parseNum(tr.children[3].querySelector('input').value);
+          const inc = tr.children[4].querySelector('input').checked;
+          const profitCell = tr.children[5], returnCell = tr.children[6];
+          if(inc && ml!==null && stake!==null && stake>0){
+            const profit = profitFrom(stake, ml);
+            const total = stake + profit;
+            totalStake += stake; totalProfit += profit; active += 1;
+            profitCell.textContent = currency(profit);
+            returnCell.textContent = currency(total);
+          }else{ profitCell.textContent='—'; returnCell.textContent='—'; }
+        });
+        activeEl.textContent=String(active);
+        totalStakeEl.textContent=currency(totalStake);
+        profitAllEl.textContent=currency(totalProfit);
+        returnAllEl.textContent=currency(totalStake+totalProfit);
+      }
+
+      function clearRows(){
+        rows.forEach(tr=>{
+          tr.children[1].querySelector('input').value='';
+          tr.children[2].querySelector('input').value='';
+          tr.children[3].querySelector('input').value='';
+          tr.children[4].querySelector('input').checked=true;
+          tr.children[5].textContent='—';
+          tr.children[6].textContent='—';
+        });
+        activeEl.textContent='0'; totalStakeEl.textContent='$0.00'; profitAllEl.textContent='$0.00'; returnAllEl.textContent='$0.00';
+      }
+
+      function exportCSV(){
+        const lines=[];
+        lines.push(['#','Team/Game','Moneyline','Stake ($)','Include','Profit on Win ($)','Total Return ($)'].join(','));
+        rows.forEach((tr,i)=>{
+          const name=tr.children[1].querySelector('input').value.trim();
+          const ml=tr.children[2].querySelector('input').value.trim();
+          const stake=tr.children[3].querySelector('input').value.trim();
+          const inc=tr.children[4].querySelector('input').checked?'Yes':'No';
+          const prof=tr.children[5].textContent;
+          const ret=tr.children[6].textContent;
+          lines.push([i+1,name,ml,stake,inc,prof,ret].join(','));
+        });
+        const blob=new Blob([lines.join('\\n')],{type:'text/csv'});
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement('a'); a.href=url; a.download='straight_payouts.csv'; a.click(); URL.revokeObjectURL(url);
+      }
+
+      function saveState(){
+        const state={
+          rows: rows.map(tr=>({
+            name: tr.children[1].querySelector('input').value.trim(),
+            ml: tr.children[2].querySelector('input').value.trim(),
+            stake: tr.children[3].querySelector('input').value.trim(),
+            include: tr.children[4].querySelector('input').checked
+          }))
+        };
+        localStorage.setItem('straightPayouts_COMBINED', JSON.stringify(state));
+        alert('Saved Payouts to this browser.');
+      }
+
+      function loadState(){
+        const raw = localStorage.getItem('straightPayouts_COMBINED');
+        if(!raw){ alert('No saved Payout data.'); return; }
+        const s = JSON.parse(raw);
+        ensureRows();
+        rows.forEach((tr,i)=>{
+          const r=s.rows?.[i];
+          tr.children[1].querySelector('input').value=r?.name||'';
+          tr.children[2].querySelector('input').value=r?.ml||'';
+          tr.children[3].querySelector('input').value=r?.stake||'';
+          tr.children[4].querySelector('input').checked=r?.include??true;
+          tr.children[5].textContent='—';
+          tr.children[6].textContent='—';
+        });
+        calculate();
+      }
+
+      document.getElementById('p-calc').addEventListener('click', calculate);
+      document.getElementById('p-clear').addEventListener('click', clearRows);
+      document.getElementById('p-export').addEventListener('click', exportCSV);
+      document.getElementById('p-save').addEventListener('click', saveState);
+      document.getElementById('p-load').addEventListener('click', loadState);
+      document.getElementById('p-addRows').addEventListener('click', ()=>ensureRows());
+
+      // init
+      ensureRows();
+    })();
+  </script>
+</body>
+</html>
